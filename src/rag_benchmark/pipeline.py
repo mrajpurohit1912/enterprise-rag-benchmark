@@ -41,6 +41,7 @@ class EnterpriseRAGPipeline:
             storage_path=self.config.storage_path,
             collection_name=self.config.collection_name,
             vector_size=self.config.vector_dim,
+            qdrant_url=getattr(self.config, "qdrant_url", None),
         )
         self.retriever = HybridRetriever(
             vector_store=self.vector_store,
