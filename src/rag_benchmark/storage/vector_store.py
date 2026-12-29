@@ -52,14 +52,38 @@ def compute_sparse_vector(text: str) -> SparseVector:
 class QdrantVectorStore:
     def __init__(
         self,
-        storage_path: str = "data/qdrant_db",
+        storage_path: Optional[str] = "data/qdrant_db",
         collection_name: str = "enterprise_rag_chunks",
         vector_size: int = 384,
+        qdrant_url: Optional[str] = None,
     ):
         self.collection_name = collection_name
         self.vector_size = vector_size
 
-        self.client = QdrantClient(path=storage_path)
+        self.client = None
+        if qdrant_url:
+            try:
+                candidate_client = QdrantClient(url=qdrant_url, check_compatibility=False)
+                candidate_client.get_collections()
+                self.client = candidate_client
+            except Exception as e:
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.error(
+                    f"Failed to connect to standalone Qdrant server at {qdrant_url}: {e}."
+                )
+                if storage_path and storage_path != "data/qdrant_db":
+                    logger.warning(f"Falling back to local embedded storage at {storage_path}.")
+                    self.client = QdrantClient(path=storage_path)
+                else:
+                    raise ConnectionError(
+                        f"Could not connect to Qdrant server at {qdrant_url}. "
+                        "Embedded SQLite fallback is disabled for enterprise database to prevent system freezes. "
+                        "Please ensure Qdrant daemon is running (`./qdrant`)."
+                    ) from e
+        else:
+            self.client = QdrantClient(path=storage_path)
+
         self._ensure_collection()
 
     def _ensure_collection(self) -> None:

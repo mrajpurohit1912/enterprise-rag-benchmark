@@ -14,9 +14,13 @@ class RAGConfig(BaseModel):
 
 
     # Storage
-    storage_path: str = Field(
+    storage_path: Optional[str] = Field(
         default="data/qdrant_db",
-        description="Path to local on-disk Qdrant RocksDB storage",
+        description="Path to local on-disk Qdrant RocksDB storage (used when qdrant_url is None)",
+    )
+    qdrant_url: Optional[str] = Field(
+        default="http://localhost:6333",
+        description="REST URL to standalone Qdrant server daemon. If None or empty, falls back to embedded storage_path.",
     )
     collection_name: str = Field(
         default="enterprise_rag_chunks",
@@ -40,6 +44,12 @@ class RAGConfig(BaseModel):
         default="Qwen/Qwen2.5-0.5B-Instruct",
         description="Local Hugging Face generative model for grounded answering",
     )
+
+    judge_model: str = Field(
+        default="gemini-3.5-flash-lite",
+        description="Google SDK model as LLM Judge",
+    )
+
 
     # Chunking
     parent_chunk_size: int = Field(
