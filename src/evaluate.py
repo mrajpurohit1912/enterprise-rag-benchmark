@@ -79,8 +79,14 @@ def parse_args():
     parser.add_argument(
         "--judge-model",
         type=str,
-        default="gemini-2.0-flash",
-        help="Gemini judge model identifier (default: 'gemini-2.0-flash').",
+        default=None,
+        help="Optional Gemini judge model override (defaults to RAGConfig.judge_model: 'gemini-3.5-flash-lite').",
+    )
+    parser.add_argument(
+        "--qdrant-url",
+        type=str,
+        default="http://localhost:6333",
+        help="Standalone Qdrant server REST URL (default: 'http://localhost:6333').",
     )
     return parser.parse_args()
 
@@ -89,14 +95,16 @@ def main():
     args = parse_args()
 
     logger.info("Initializing Enterprise RAG Pipeline (SUT)...")
-    config = RAGConfig()
+    config = RAGConfig(qdrant_url=args.qdrant_url)
+    if args.judge_model:
+        config.judge_model = args.judge_model
     rag_pipeline = EnterpriseRAGPipeline(config=config)
 
-    logger.info("Initializing Evaluation Orchestrator...")
+    logger.info("Initializing Evaluation Orchestrator (Judge Model: %s)...", config.judge_model)
     eval_pipeline = EvaluationPipeline(
         rag_pipeline=rag_pipeline,
         enable_llm_judge=not args.no_judge,
-        judge_model=args.judge_model,
+        judge_model=config.judge_model,
     )
 
     try:

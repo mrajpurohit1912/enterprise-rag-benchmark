@@ -38,24 +38,64 @@ class GenerationPrediction(BaseModel):
 
 class RetrievalScorecard(BaseModel):
     """Metrics assessing retrieval and re-ranking quality."""
+    # Hit Rate @ K
     hit_rate_at_1: float = 0.0
     hit_rate_at_3: float = 0.0
     hit_rate_at_5: float = 0.0
     hit_rate_at_10: float = 0.0
     hit_rate_at_50: float = 0.0
+
+    # Recall @ K
+    recall_at_1: float = 0.0
+    recall_at_3: float = 0.0
+    recall_at_5: float = 0.0
+    recall_at_10: float = 0.0
+    recall_at_50: float = 0.0
+
+    # Precision @ K
+    precision_at_1: float = 0.0
+    precision_at_3: float = 0.0
+    precision_at_5: float = 0.0
+    precision_at_10: float = 0.0
+
+    # Ranking & Context Metrics
     mrr: float = 0.0
     ndcg_at_10: float = 0.0
+    map_at_10: float = 0.0
+    context_recall: float = 0.0
+    context_precision: float = 0.0
+
+    # Telemetry
     avg_retrieval_latency_ms: float = 0.0
     total_queries: int = 0
 
 
 class GenerationScorecard(BaseModel):
     """Metrics assessing LLM answer accuracy and grounding."""
+    # Grounding & Integrity
+    faithfulness: float = 0.0
+    hallucination_rate: float = 0.0
+    refusal_accuracy: float = 0.0
+
+    # Answer Quality & Alignment (LLM Judge)
+    answer_correctness: Optional[float] = None
+    answer_relevancy: Optional[float] = None
+    answer_completeness: Optional[float] = None
+
+    # Text & Lexical Overlap Metrics
+    exact_match: float = 0.0
+    token_f1: float = 0.0
+    rouge_1: float = 0.0
+    rouge_2: float = 0.0
+    rouge_l: float = 0.0
+    semantic_similarity: Optional[float] = None
+
+    # Citation Grounding
     citation_precision: float = 0.0
     citation_recall: float = 0.0
     citation_f1: float = 0.0
-    refusal_accuracy: float = 0.0
-    semantic_similarity: Optional[float] = None
+
+    # Telemetry
     avg_generation_latency_ms: float = 0.0
     total_queries: int = 0
 

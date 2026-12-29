@@ -33,7 +33,7 @@ class EvaluationPipeline:
         self,
         rag_pipeline: Any,
         enable_llm_judge: bool = True,
-        judge_model: str = "gemini-2.0-flash",
+        judge_model: Optional[str] = None,
     ) -> None:
         """
         Initializes the Evaluation Pipeline with the target RAG system.
@@ -41,11 +41,13 @@ class EvaluationPipeline:
         Args:
             rag_pipeline: The instantiated enterprise RAG pipeline to be evaluated.
             enable_llm_judge: Whether to run Gemini LLM-as-a-judge for faithfulness.
-            judge_model: Gemini model identifier for LLM-as-a-judge.
+            judge_model: Gemini model identifier for LLM-as-a-judge. Defaults to rag_pipeline.config.judge_model.
         """
         self.rag_pipeline = rag_pipeline
         self.enable_llm_judge = enable_llm_judge
-        self.judge_model = judge_model
+        # Centralized resolution from pipeline config
+        cfg_judge = getattr(getattr(self.rag_pipeline, "config", None), "judge_model", "gemini-3.5-flash-lite")
+        self.judge_model = judge_model or cfg_judge
 
         # Initialize Use Cases
         self.retrieval_use_case = EvaluateRetrievalUseCase(rag_pipeline=self.rag_pipeline)
@@ -261,20 +263,44 @@ class EvaluationPipeline:
         print(f"   * Hit Rate @ 5:              {ret.hit_rate_at_5 * 100:>6.2f} %")
         print(f"   * Hit Rate @ 10:             {ret.hit_rate_at_10 * 100:>6.2f} %")
         print(f"   * Hit Rate @ 50:             {ret.hit_rate_at_50 * 100:>6.2f} %")
+        print(f"   * Recall @ 1:                {ret.recall_at_1 * 100:>6.2f} %")
+        print(f"   * Recall @ 3:                {ret.recall_at_3 * 100:>6.2f} %")
+        print(f"   * Recall @ 5:                {ret.recall_at_5 * 100:>6.2f} %")
+        print(f"   * Recall @ 10:               {ret.recall_at_10 * 100:>6.2f} %")
+        print(f"   * Precision @ 1:             {ret.precision_at_1 * 100:>6.2f} %")
+        print(f"   * Precision @ 3:             {ret.precision_at_3 * 100:>6.2f} %")
+        print(f"   * Precision @ 5:             {ret.precision_at_5 * 100:>6.2f} %")
+        print(f"   * Precision @ 10:            {ret.precision_at_10 * 100:>6.2f} %")
         print(f"   * MRR (Mean Reciprocal Rank):{ret.mrr:>7.4f}")
         print(f"   * nDCG @ 10:                 {ret.ndcg_at_10:>7.4f}")
+        print(f"   * MAP @ 10:                  {ret.map_at_10:>7.4f}")
+        print(f"   * Context Recall:            {ret.context_recall * 100:>6.2f} %")
+        print(f"   * Context Precision / SNR:   {ret.context_precision * 100:>6.2f} %")
         print(f"   * Avg Retrieval Latency:     {ret.avg_retrieval_latency_ms:>7.2f} ms")
 
         # Generation Section (if present)
         if gen is not None:
-            print("\n [2] GROUNDED GENERATION & CITATION METRICS")
+            print("\n [2] GROUNDED GENERATION & QUALITY METRICS")
             print(sub_separator)
+            print(f"   * Faithfulness (Grounded):   {gen.faithfulness * 100:>6.2f} %")
+            print(f"   * Hallucination Rate:        {gen.hallucination_rate * 100:>6.2f} %")
+            print(f"   * Refusal Accuracy:          {gen.refusal_accuracy * 100:>6.2f} %")
+            if gen.answer_correctness is not None:
+                print(f"   * Answer Correctness (Judge):{gen.answer_correctness * 100:>6.2f} %")
+            if gen.answer_relevancy is not None:
+                print(f"   * Answer Relevancy (Judge):  {gen.answer_relevancy * 100:>6.2f} %")
+            if gen.answer_completeness is not None:
+                print(f"   * Answer Completeness (Facts):{gen.answer_completeness * 100:>5.2f} %")
+            print(f"   * Exact Match (EM):          {gen.exact_match * 100:>6.2f} %")
+            print(f"   * Token F1 Score:            {gen.token_f1 * 100:>6.2f} %")
+            print(f"   * ROUGE-1 F1:                {gen.rouge_1 * 100:>6.2f} %")
+            print(f"   * ROUGE-2 F1:                {gen.rouge_2 * 100:>6.2f} %")
+            print(f"   * ROUGE-L F1:                {gen.rouge_l * 100:>6.2f} %")
+            if gen.semantic_similarity is not None:
+                print(f"   * Semantic Similarity (Cos): {gen.semantic_similarity * 100:>6.2f} %")
             print(f"   * Citation Precision:        {gen.citation_precision * 100:>6.2f} %")
             print(f"   * Citation Recall:           {gen.citation_recall * 100:>6.2f} %")
             print(f"   * Citation F1 Score:         {gen.citation_f1 * 100:>6.2f} %")
-            print(f"   * Refusal Accuracy:          {gen.refusal_accuracy * 100:>6.2f} %")
-            if gen.semantic_similarity is not None:
-                print(f"   * Judge Faithfulness:        {gen.semantic_similarity * 100:>6.2f} %")
             print(f"   * Avg Generation Latency:    {gen.avg_generation_latency_ms:>7.2f} ms")
 
         # Telemetry Section

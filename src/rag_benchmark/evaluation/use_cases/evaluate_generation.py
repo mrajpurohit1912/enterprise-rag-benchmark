@@ -21,7 +21,7 @@ class EvaluateGenerationUseCase:
     def __init__(
         self,
         rag_pipeline: Any,
-        judge_model: str = "gemini-2.0-flash",
+        judge_model: str = "gemini-3.5-flash-lite",
         enable_llm_judge: bool = True,
     ) -> None:
         self.rag_pipeline = rag_pipeline
